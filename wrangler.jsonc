@@ -1,0 +1,8 @@
+{
+  "name": "davbus",
+  "main": "index.js",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "davbus", "database_id": "5ffad1e2-8357-488c-a8bc-bb3e5dbcaad8" }
+  ]
+}
