@@ -12,6 +12,18 @@ async function hashPw(pw, salt) {
 function same(a, b) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const UNAME = /^[a-z0-9._-]{3,30}$/;
+const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10); // India time (UTC+5:30)
+const km = (a, b, c, d) => { const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
+const note = (DB, uid, msg) => DB.prepare('INSERT INTO notes(userId,msg,ts) VALUES(?,?,?)').bind(uid, msg, Date.now()).run();
+let ready = false;
+async function ensure(DB) { // creates new tables/columns automatically
+  if (ready) return;
+  for (const q of ['ALTER TABLE users ADD COLUMN phone TEXT',
+    'CREATE TABLE IF NOT EXISTS absences(stopId TEXT NOT NULL, date TEXT NOT NULL, byUser TEXT, PRIMARY KEY(stopId,date))',
+    'CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, userId TEXT NOT NULL, msg TEXT, ts INTEGER, read INTEGER DEFAULT 0)',
+    'CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts INTEGER)']) { try { await DB.prepare(q).run(); } catch (e) { } }
+  ready = true;
+}
 const SC = { routeId: 'routeId', childName: 'childName', parentName: 'parentName', phone: 'phone', name: 'name', lat: 'lat', lng: 'lng', order: 'ord', done: 'done', parentUid: 'parentUid' };
 const SEL = 'SELECT id,routeId,childName,parentName,phone,name,lat,lng,ord AS "order",done,parentUid FROM stops';
 const val = (k, v) => k === 'done' ? (v ? 1 : 0) : (k === 'lat' || k === 'lng' || k === 'order') ? Number(v) : str(v);
@@ -24,6 +36,7 @@ async function newSession(DB, uid) {
 export async function onRequest({ request, env, params }) {
   const DB = env.DB;
   if (!DB) return err('Database not connected', 500);
+  await ensure(DB);
   const p = params.path || [], m = request.method, path = p.join('/');
   let b = {};
   if (m === 'POST' || m === 'PUT' || m === 'PATCH') { try { b = await request.json(); } catch { } }
@@ -46,7 +59,7 @@ export async function onRequest({ request, env, params }) {
       return J({ token: await newSession(DB, u.id), uid: u.id });
     }
     const tok = (request.headers.get('authorization') || '').slice(7);
-    const me = tok ? await DB.prepare('SELECT u.id,u.role,u.name,u.username,u.routeId FROM sessions s JOIN users u ON u.id=s.userId WHERE s.token=?').bind(tok).first() : null;
+    const me = tok ? await DB.prepare('SELECT u.id,u.role,u.name,u.username,u.routeId,u.phone FROM sessions s JOIN users u ON u.id=s.userId WHERE s.token=?').bind(tok).first() : null;
     if (!me) return err('Login required', 401);
     const adm = me.role === 'admin', drv = me.role === 'driver';
     if (path === 'me') return J(me);
@@ -56,10 +69,15 @@ export async function onRequest({ request, env, params }) {
       return J({
         routes: adm || drv ? await q('SELECT id,name FROM routes ORDER BY name') : [],
         stops: me.role === 'parent' ? await q(SEL + ' WHERE parentUid=?', me.id) : await q(SEL),
-        users: adm ? await q('SELECT id,role,name,username,routeId FROM users ORDER BY role,name') : [],
+        users: adm ? await q('SELECT id,role,name,username,routeId,phone FROM users ORDER BY role,name') : [],
         bus: await q('SELECT id,lat,lng,ts FROM bus'),
+        absent: me.role === 'parent' ? await q('SELECT stopId,date FROM absences WHERE date>=? AND stopId IN (SELECT id FROM stops WHERE parentUid=?)', today(), me.id) : await q('SELECT stopId,date FROM absences WHERE date>=?', today()),
+        notes: await q('SELECT id,msg,ts,read FROM notes WHERE userId=? ORDER BY id DESC LIMIT 20', me.id),
+        contacts: me.role === 'parent' ? await q("SELECT name,phone FROM users WHERE role='driver' AND routeId IN (SELECT routeId FROM stops WHERE parentUid=?)", me.id) : [],
+        me: [me],
       });
     }
+    if (path === 'notes/read' && m === 'POST') { await DB.prepare('UPDATE notes SET read=1 WHERE userId=?').bind(me.id).run(); return J({ ok: 1 }); }
     const [c, id, sub] = p;
     if (c === 'routes') {
       if (!adm) return err('Admins only', 403);
@@ -83,6 +101,10 @@ export async function onRequest({ request, env, params }) {
         const k = Object.keys(b).filter(x => SC[x] && (adm || (drv && x === 'done')));
         if (!k.length) return err('Not allowed', 403);
         await DB.prepare(`UPDATE stops SET ${k.map(x => SC[x] + '=?').join(',')} WHERE id=?`).bind(...k.map(x => val(x, b[x])), id).run();
+        if (b.done === true || b.done === 1) {
+          const s2 = await DB.prepare('SELECT childName,parentUid FROM stops WHERE id=?').bind(id).first();
+          if (s2 && s2.parentUid) await note(DB, s2.parentUid, s2.childName + ' has been picked up / dropped by the bus.');
+        }
         return J({ ok: 1 });
       }
       if (m === 'DELETE' && id) { if (!adm) return err('Admins only', 403); await DB.prepare('DELETE FROM stops WHERE id=?').bind(id).run(); return J({ ok: 1 }); }
@@ -96,8 +118,13 @@ export async function onRequest({ request, env, params }) {
         if (pw.length < 6) return err('Password must be at least 6 characters');
         if (await DB.prepare('SELECT 1 x FROM users WHERE username=?').bind(u).first()) return err('Username already used', 409);
         const i = rnd(8), salt = rnd(16);
-        await DB.prepare('INSERT INTO users(id,role,name,username,routeId,salt,hash) VALUES(?,?,?,?,?,?,?)').bind(i, role, str(b.name), u, str(b.routeId), salt, await hashPw(pw, salt)).run();
+        await DB.prepare('INSERT INTO users(id,role,name,username,routeId,phone,salt,hash) VALUES(?,?,?,?,?,?,?,?)').bind(i, role, str(b.name), u, str(b.routeId), str(b.phone, 30), salt, await hashPw(pw, salt)).run();
         return J({ id: i });
+      }
+      if (m === 'PATCH' && id) {
+        const n = v => v == null ? null : v;
+        await DB.prepare('UPDATE users SET name=COALESCE(?,name), phone=COALESCE(?,phone), routeId=COALESCE(?,routeId) WHERE id=?').bind(n(b.name == null ? null : str(b.name)), n(b.phone == null ? null : str(b.phone, 30)), n(b.routeId == null ? null : str(b.routeId)), id).run();
+        return J({ ok: 1 });
       }
       if (m === 'POST' && id && sub === 'password') {
         const pw = str(b.password);
@@ -113,11 +140,34 @@ export async function onRequest({ request, env, params }) {
         return J({ ok: 1 });
       }
     }
+    if (c === 'absences') {
+      const ok = async sid => { const s = await DB.prepare('SELECT id,childName,routeId,parentUid FROM stops WHERE id=?').bind(sid).first(); return s && (adm || s.parentUid === me.id) ? s : null; };
+      if (m === 'POST') {
+        const s = await ok(str(b.stopId)); if (!s) return err('Not allowed', 403);
+        const ds = (Array.isArray(b.dates) ? b.dates : [b.date]).map(d => str(d, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today()).slice(0, 31);
+        if (!ds.length) return err('Choose a valid date from today onwards');
+        for (const d of ds) await DB.prepare('INSERT OR IGNORE INTO absences(stopId,date,byUser) VALUES(?,?,?)').bind(s.id, d, me.id).run();
+        const drivers = (await DB.prepare("SELECT id FROM users WHERE role='driver' AND routeId=?").bind(s.routeId).all()).results;
+        const msg = s.childName + ' will be absent: ' + (ds.length > 1 ? ds[0] + ' to ' + ds[ds.length - 1] : ds[0]);
+        for (const d of drivers) await note(DB, d.id, msg);
+        return J({ ok: 1 });
+      }
+      if (m === 'DELETE' && id && sub) { const s = await ok(id); if (!s) return err('Not allowed', 403); await DB.prepare('DELETE FROM absences WHERE stopId=? AND date=?').bind(id, sub).run(); return J({ ok: 1 }); }
+    }
     if (c === 'bus' && m === 'PUT' && id) {
       if (!drv) return err('Drivers only', 403);
       const la = Number(b.lat), ln = Number(b.lng);
       if (!isFinite(la) || !isFinite(ln)) return err('Bad location');
       await DB.prepare('INSERT INTO bus(id,lat,lng,ts) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET lat=excluded.lat,lng=excluded.lng,ts=excluded.ts').bind(id, la, ln, Date.now()).run();
+      const t = today();
+      const near = (await DB.prepare("SELECT s.id,s.childName,s.parentUid,s.lat,s.lng FROM stops s WHERE s.routeId=? AND s.done=0 AND s.parentUid<>'' AND NOT EXISTS(SELECT 1 FROM absences a WHERE a.stopId=s.id AND a.date=?)").bind(id, t).all()).results;
+      for (const s2 of near) {
+        const d = km(la, ln, s2.lat, s2.lng);
+        if (d < 0.6) {
+          const r = await DB.prepare('INSERT OR IGNORE INTO sent(k,ts) VALUES(?,?)').bind('near:' + s2.id + ':' + t, Date.now()).run();
+          if (r.meta && r.meta.changes) await note(DB, s2.parentUid, 'The bus is near ' + s2.childName + "'s stop (about " + Math.round(d * 1000) + ' m away).');
+        }
+      }
       return J({ ok: 1 });
     }
     return err('Not found', 404);
