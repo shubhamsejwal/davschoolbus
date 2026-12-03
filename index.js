@@ -1,6 +1,6 @@
 import { HTML } from './site.js';
 
-// School bus API for Cloudflare Pages Functions + D1 (no Firebase).
+// School bus API for Cloudflare Workers + D1
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (m, s = 400) => J({ error: m }, s);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -16,17 +16,33 @@ const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10); 
 const km = (a, b, c, d) => { const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
 const note = (DB, uid, msg) => DB.prepare('INSERT INTO notes(userId,msg,ts) VALUES(?,?,?)').bind(uid, msg, Date.now()).run();
 let ready = false;
-async function ensure(DB) { // creates new tables/columns automatically
+async function ensure(DB) {
   if (ready) return;
-  for (const q of ['ALTER TABLE users ADD COLUMN phone TEXT',
+  for (const q of [
+    'ALTER TABLE users ADD COLUMN phone TEXT',
+    'ALTER TABLE users ADD COLUMN routeId TEXT',
+    'ALTER TABLE routes ADD COLUMN path TEXT',
+    'ALTER TABLE stops ADD COLUMN dropName TEXT',
+    'ALTER TABLE stops ADD COLUMN dropLat REAL',
+    'ALTER TABLE stops ADD COLUMN dropLng REAL',
     'CREATE TABLE IF NOT EXISTS absences(stopId TEXT NOT NULL, date TEXT NOT NULL, byUser TEXT, PRIMARY KEY(stopId,date))',
     'CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, userId TEXT NOT NULL, msg TEXT, ts INTEGER, read INTEGER DEFAULT 0)',
-    'CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts INTEGER)']) { try { await DB.prepare(q).run(); } catch (e) { } }
+    'CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts INTEGER)'
+  ]) { try { await DB.prepare(q).run(); } catch (e) { } }
   ready = true;
 }
-const SC = { routeId: 'routeId', childName: 'childName', parentName: 'parentName', phone: 'phone', name: 'name', lat: 'lat', lng: 'lng', order: 'ord', done: 'done', parentUid: 'parentUid' };
-const SEL = 'SELECT id,routeId,childName,parentName,phone,name,lat,lng,ord AS "order",done,parentUid FROM stops';
-const val = (k, v) => k === 'done' ? (v ? 1 : 0) : (k === 'lat' || k === 'lng' || k === 'order') ? Number(v) : str(v);
+const SC = {
+  routeId: 'routeId', childName: 'childName', parentName: 'parentName', phone: 'phone',
+  name: 'name', lat: 'lat', lng: 'lng',
+  dropName: 'dropName', dropLat: 'dropLat', dropLng: 'dropLng',
+  order: 'ord', done: 'done', parentUid: 'parentUid'
+};
+const SEL = 'SELECT id,routeId,childName,parentName,phone,name,lat,lng,dropName,dropLat,dropLng,ord AS "order",done,parentUid FROM stops';
+const val = (k, v) => {
+  if (k === 'done') return v ? 1 : 0;
+  if (['lat', 'lng', 'dropLat', 'dropLng', 'order'].includes(k)) return (v == null || v === '') ? null : Number(v);
+  return str(v);
+};
 async function newSession(DB, uid) {
   const t = rnd(32);
   await DB.prepare('DELETE FROM sessions WHERE created<?').bind(Date.now() - 30 * 864e5).run();
@@ -67,7 +83,9 @@ export async function onRequest({ request, env, params }) {
     if (path === 'sync') {
       const q = async (sql, ...a) => (await DB.prepare(sql).bind(...a).all()).results;
       return J({
-        routes: adm || drv ? await q('SELECT id,name FROM routes ORDER BY name') : [],
+        routes: me.role === 'parent'
+          ? await q('SELECT id,name,path FROM routes WHERE id IN (SELECT routeId FROM stops WHERE parentUid=?)', me.id)
+          : await q('SELECT id,name,path FROM routes ORDER BY name'),
         stops: me.role === 'parent' ? await q(SEL + ' WHERE parentUid=?', me.id) : await q(SEL),
         users: adm ? await q('SELECT id,role,name,username,routeId,phone FROM users ORDER BY role,name') : [],
         bus: await q('SELECT id,lat,lng,ts FROM bus'),
@@ -81,8 +99,16 @@ export async function onRequest({ request, env, params }) {
     const [c, id, sub] = p;
     if (c === 'routes') {
       if (!adm) return err('Admins only', 403);
-      if (m === 'POST') { const i = rnd(8); await DB.prepare('INSERT INTO routes(id,name) VALUES(?,?)').bind(i, str(b.name, 80)).run(); return J({ id: i }); }
-      if (m === 'PATCH' && id) { await DB.prepare('UPDATE routes SET name=? WHERE id=?').bind(str(b.name, 80), id).run(); return J({ ok: 1 }); }
+      if (m === 'POST') {
+        const i = rnd(8);
+        await DB.prepare('INSERT INTO routes(id,name,path) VALUES(?,?,?)').bind(i, str(b.name, 80), str(b.path || '[]', 20000)).run();
+        return J({ id: i });
+      }
+      if (m === 'PATCH' && id) {
+        if (b.name != null) await DB.prepare('UPDATE routes SET name=? WHERE id=?').bind(str(b.name, 80), id).run();
+        if (b.path != null) await DB.prepare('UPDATE routes SET path=? WHERE id=?').bind(str(b.path, 20000), id).run();
+        return J({ ok: 1 });
+      }
       if (m === 'DELETE' && id) {
         await DB.batch([DB.prepare('DELETE FROM stops WHERE routeId=?').bind(id), DB.prepare('DELETE FROM bus WHERE id=?').bind(id), DB.prepare('DELETE FROM routes WHERE id=?').bind(id)]);
         return J({ ok: 1 });
@@ -160,9 +186,11 @@ export async function onRequest({ request, env, params }) {
       if (!isFinite(la) || !isFinite(ln)) return err('Bad location');
       await DB.prepare('INSERT INTO bus(id,lat,lng,ts) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET lat=excluded.lat,lng=excluded.lng,ts=excluded.ts').bind(id, la, ln, Date.now()).run();
       const t = today();
-      const near = (await DB.prepare("SELECT s.id,s.childName,s.parentUid,s.lat,s.lng FROM stops s WHERE s.routeId=? AND s.done=0 AND s.parentUid<>'' AND NOT EXISTS(SELECT 1 FROM absences a WHERE a.stopId=s.id AND a.date=?)").bind(id, t).all()).results;
+      const near = (await DB.prepare("SELECT s.id,s.childName,s.parentUid,s.lat,s.lng,s.dropLat,s.dropLng FROM stops s WHERE s.routeId=? AND s.done=0 AND s.parentUid<>'' AND NOT EXISTS(SELECT 1 FROM absences a WHERE a.stopId=s.id AND a.date=?)").bind(id, t).all()).results;
       for (const s2 of near) {
-        const d = km(la, ln, s2.lat, s2.lng);
+        const dPick = km(la, ln, s2.lat, s2.lng);
+        const dDrop = (s2.dropLat != null && s2.dropLng != null) ? km(la, ln, s2.dropLat, s2.dropLng) : 999;
+        const d = Math.min(dPick, dDrop);
         if (d < 0.6) {
           const r = await DB.prepare('INSERT OR IGNORE INTO sent(k,ts) VALUES(?,?)').bind('near:' + s2.id + ':' + t, Date.now()).run();
           if (r.meta && r.meta.changes) await note(DB, s2.parentUid, 'The bus is near ' + s2.childName + "'s stop (about " + Math.round(d * 1000) + ' m away).');
@@ -174,7 +202,6 @@ export async function onRequest({ request, env, params }) {
   } catch (e) { return err('Server error', 500); }
 }
 
-// ---- Worker entry: /api/* -> server code above, everything else -> the website
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
