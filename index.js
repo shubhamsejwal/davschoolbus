@@ -1,6 +1,6 @@
 import { HTML } from './site.js';
 
-// School bus API for Cloudflare Workers + D1
+// School bus API for Cloudflare Workers + D1 (with Ads, Themes, Road Path, Pickup/Drop)
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (m, s = 400) => J({ error: m }, s);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -22,12 +22,16 @@ async function ensure(DB) {
     'ALTER TABLE users ADD COLUMN phone TEXT',
     'ALTER TABLE users ADD COLUMN routeId TEXT',
     'ALTER TABLE routes ADD COLUMN path TEXT',
+    'ALTER TABLE routes ADD COLUMN schoolName TEXT',
+    'ALTER TABLE routes ADD COLUMN schoolLat REAL',
+    'ALTER TABLE routes ADD COLUMN schoolLng REAL',
     'ALTER TABLE stops ADD COLUMN dropName TEXT',
     'ALTER TABLE stops ADD COLUMN dropLat REAL',
     'ALTER TABLE stops ADD COLUMN dropLng REAL',
     'CREATE TABLE IF NOT EXISTS absences(stopId TEXT NOT NULL, date TEXT NOT NULL, byUser TEXT, PRIMARY KEY(stopId,date))',
     'CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, userId TEXT NOT NULL, msg TEXT, ts INTEGER, read INTEGER DEFAULT 0)',
-    'CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts INTEGER)'
+    'CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts INTEGER)',
+    'CREATE TABLE IF NOT EXISTS ads(id TEXT PRIMARY KEY, title TEXT, body TEXT, link TEXT, img TEXT, active INTEGER DEFAULT 1, ts INTEGER)'
   ]) { try { await DB.prepare(q).run(); } catch (e) { } }
   ready = true;
 }
@@ -58,7 +62,10 @@ export async function onRequest({ request, env, params }) {
   if (m === 'POST' || m === 'PUT' || m === 'PATCH') { try { b = await request.json(); } catch { } }
   try {
     const hasAdmin = () => DB.prepare("SELECT 1 x FROM users WHERE role='admin' LIMIT 1").first();
-    if (path === 'status') return J({ needsSetup: !(await hasAdmin()) });
+    if (path === 'status') {
+      const pubAds = (await DB.prepare('SELECT id,title,body,link,img FROM ads WHERE active=1 ORDER BY ts DESC LIMIT 5').all()).results;
+      return J({ needsSetup: !(await hasAdmin()), ads: pubAds });
+    }
     if (path === 'setup' && m === 'POST') {
       if (await hasAdmin()) return err('Already set up', 403);
       if (!env.SETUP_KEY || !same(str(b.key), String(env.SETUP_KEY))) return err('Wrong setup key', 403);
@@ -84,29 +91,61 @@ export async function onRequest({ request, env, params }) {
       const q = async (sql, ...a) => (await DB.prepare(sql).bind(...a).all()).results;
       return J({
         routes: me.role === 'parent'
-          ? await q('SELECT id,name,path FROM routes WHERE id IN (SELECT routeId FROM stops WHERE parentUid=?)', me.id)
-          : await q('SELECT id,name,path FROM routes ORDER BY name'),
-        stops: me.role === 'parent' ? await q(SEL + ' WHERE parentUid=?', me.id) : await q(SEL),
+          ? await q('SELECT id,name,path,schoolName,schoolLat,schoolLng FROM routes WHERE id IN (SELECT routeId FROM stops WHERE parentUid=?)', me.id)
+          : await q('SELECT id,name,path,schoolName,schoolLat,schoolLng FROM routes ORDER BY name'),
+        stops: me.role === 'parent'
+          ? await q(SEL + ' WHERE routeId IN (SELECT routeId FROM stops WHERE parentUid=?)', me.id)
+          : await q(SEL),
         users: adm ? await q('SELECT id,role,name,username,routeId,phone FROM users ORDER BY role,name') : [],
         bus: await q('SELECT id,lat,lng,ts FROM bus'),
-        absent: me.role === 'parent' ? await q('SELECT stopId,date FROM absences WHERE date>=? AND stopId IN (SELECT id FROM stops WHERE parentUid=?)', today(), me.id) : await q('SELECT stopId,date FROM absences WHERE date>=?', today()),
+        absent: me.role === 'parent'
+          ? await q('SELECT stopId,date FROM absences WHERE date>=? AND stopId IN (SELECT id FROM stops WHERE routeId IN (SELECT routeId FROM stops WHERE parentUid=?))', today(), me.id)
+          : await q('SELECT stopId,date FROM absences WHERE date>=?', today()),
         notes: await q('SELECT id,msg,ts,read FROM notes WHERE userId=? ORDER BY id DESC LIMIT 20', me.id),
         contacts: me.role === 'parent' ? await q("SELECT name,phone FROM users WHERE role='driver' AND routeId IN (SELECT routeId FROM stops WHERE parentUid=?)", me.id) : [],
+        ads: adm ? await q('SELECT id,title,body,link,img,active,ts FROM ads ORDER BY ts DESC') : await q('SELECT id,title,body,link,img,active,ts FROM ads WHERE active=1 ORDER BY ts DESC'),
         me: [me],
       });
     }
     if (path === 'notes/read' && m === 'POST') { await DB.prepare('UPDATE notes SET read=1 WHERE userId=?').bind(me.id).run(); return J({ ok: 1 }); }
     const [c, id, sub] = p;
+    if (c === 'ads') {
+      if (!adm) return err('Admins only', 403);
+      if (m === 'POST') {
+        const i = rnd(8);
+        await DB.prepare('INSERT INTO ads(id,title,body,link,img,active,ts) VALUES(?,?,?,?,?,?,?)')
+          .bind(i, str(b.title, 100), str(b.body, 300), str(b.link, 300), str(b.img, 400), b.active === false ? 0 : 1, Date.now()).run();
+        return J({ id: i });
+      }
+      if (m === 'PATCH' && id) {
+        if (b.title != null) await DB.prepare('UPDATE ads SET title=? WHERE id=?').bind(str(b.title, 100), id).run();
+        if (b.body != null) await DB.prepare('UPDATE ads SET body=? WHERE id=?').bind(str(b.body, 300), id).run();
+        if (b.link != null) await DB.prepare('UPDATE ads SET link=? WHERE id=?').bind(str(b.link, 300), id).run();
+        if (b.img != null) await DB.prepare('UPDATE ads SET img=? WHERE id=?').bind(str(b.img, 400), id).run();
+        if (b.active != null) await DB.prepare('UPDATE ads SET active=? WHERE id=?').bind(b.active ? 1 : 0, id).run();
+        return J({ ok: 1 });
+      }
+      if (m === 'DELETE' && id) {
+        await DB.prepare('DELETE FROM ads WHERE id=?').bind(id).run();
+        return J({ ok: 1 });
+      }
+    }
     if (c === 'routes') {
       if (!adm) return err('Admins only', 403);
       if (m === 'POST') {
         const i = rnd(8);
-        await DB.prepare('INSERT INTO routes(id,name,path) VALUES(?,?,?)').bind(i, str(b.name, 80), str(b.path || '[]', 20000)).run();
+        const sLat = b.schoolLat != null && b.schoolLat !== '' ? Number(b.schoolLat) : null;
+        const sLng = b.schoolLng != null && b.schoolLng !== '' ? Number(b.schoolLng) : null;
+        await DB.prepare('INSERT INTO routes(id,name,path,schoolName,schoolLat,schoolLng) VALUES(?,?,?,?,?,?)')
+          .bind(i, str(b.name, 80), str(b.path || '[]', 20000), str(b.schoolName || '', 120), isFinite(sLat) ? sLat : null, isFinite(sLng) ? sLng : null).run();
         return J({ id: i });
       }
       if (m === 'PATCH' && id) {
         if (b.name != null) await DB.prepare('UPDATE routes SET name=? WHERE id=?').bind(str(b.name, 80), id).run();
         if (b.path != null) await DB.prepare('UPDATE routes SET path=? WHERE id=?').bind(str(b.path, 20000), id).run();
+        if (b.schoolName !== undefined) await DB.prepare('UPDATE routes SET schoolName=? WHERE id=?').bind(str(b.schoolName, 120), id).run();
+        if (b.schoolLat !== undefined) await DB.prepare('UPDATE routes SET schoolLat=? WHERE id=?').bind(b.schoolLat === null || b.schoolLat === '' ? null : Number(b.schoolLat), id).run();
+        if (b.schoolLng !== undefined) await DB.prepare('UPDATE routes SET schoolLng=? WHERE id=?').bind(b.schoolLng === null || b.schoolLng === '' ? null : Number(b.schoolLng), id).run();
         return J({ ok: 1 });
       }
       if (m === 'DELETE' && id) {
