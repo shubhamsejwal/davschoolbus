@@ -1,6 +1,6 @@
 import { HTML } from './site.js';
 
-// School bus API for Cloudflare Workers + D1 (with Ads, Themes, Road Path, Pickup/Drop)
+// School bus API for Cloudflare Workers + D1 (Single Road Line, Driver SOS/Delay, Fleet Map, Ads, Themes)
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (m, s = 400) => J({ error: m }, s);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -101,13 +101,27 @@ export async function onRequest({ request, env, params }) {
         absent: me.role === 'parent'
           ? await q('SELECT stopId,date FROM absences WHERE date>=? AND stopId IN (SELECT id FROM stops WHERE routeId IN (SELECT routeId FROM stops WHERE parentUid=?))', today(), me.id)
           : await q('SELECT stopId,date FROM absences WHERE date>=?', today()),
-        notes: await q('SELECT id,msg,ts,read FROM notes WHERE userId=? ORDER BY id DESC LIMIT 20', me.id),
+        notes: await q('SELECT id,msg,ts,read FROM notes WHERE userId=? ORDER BY id DESC LIMIT 25', me.id),
         contacts: me.role === 'parent' ? await q("SELECT name,phone FROM users WHERE role='driver' AND routeId IN (SELECT routeId FROM stops WHERE parentUid=?)", me.id) : [],
         ads: adm ? await q('SELECT id,title,body,link,img,active,ts FROM ads ORDER BY ts DESC') : await q('SELECT id,title,body,link,img,active,ts FROM ads WHERE active=1 ORDER BY ts DESC'),
         me: [me],
       });
     }
     if (path === 'notes/read' && m === 'POST') { await DB.prepare('UPDATE notes SET read=1 WHERE userId=?').bind(me.id).run(); return J({ ok: 1 }); }
+    // Driver 1-Tap Delay / Breakdown / SOS Broadcast
+    if (path === 'alert' && m === 'POST') {
+      if (!drv && !adm) return err('Drivers or admins only', 403);
+      const rid = str(b.routeId || me.routeId);
+      const msg = str(b.msg, 240);
+      if (!rid || !msg) return err('Missing route or message');
+      const r = await DB.prepare('SELECT name FROM routes WHERE id=?').bind(rid).first();
+      const fullMsg = '⚠️ [' + (r ? r.name : 'Bus') + '] ' + msg;
+      const parents = (await DB.prepare("SELECT DISTINCT parentUid FROM stops WHERE routeId=? AND parentUid<>''").bind(rid).all()).results;
+      const admins = (await DB.prepare("SELECT id FROM users WHERE role='admin'").all()).results;
+      const targets = new Set([...parents.map(x => x.parentUid), ...admins.map(x => x.id)]);
+      for (const uid of targets) await note(DB, uid, fullMsg);
+      return J({ ok: 1, sent: targets.size });
+    }
     const [c, id, sub] = p;
     if (c === 'ads') {
       if (!adm) return err('Admins only', 403);
@@ -230,7 +244,11 @@ export async function onRequest({ request, env, params }) {
         const dPick = km(la, ln, s2.lat, s2.lng);
         const dDrop = (s2.dropLat != null && s2.dropLng != null) ? km(la, ln, s2.dropLat, s2.dropLng) : 999;
         const d = Math.min(dPick, dDrop);
-        if (d < 0.6) {
+        // Auto-complete stop hands-free when bus is within 50m (0.05 km)
+        if (d < 0.05) {
+          await DB.prepare('UPDATE stops SET done=1 WHERE id=?').bind(s2.id).run();
+          await note(DB, s2.parentUid, s2.childName + ' has been picked up / dropped by the bus.');
+        } else if (d < 0.6) {
           const r = await DB.prepare('INSERT OR IGNORE INTO sent(k,ts) VALUES(?,?)').bind('near:' + s2.id + ':' + t, Date.now()).run();
           if (r.meta && r.meta.changes) await note(DB, s2.parentUid, 'The bus is near ' + s2.childName + "'s stop (about " + Math.round(d * 1000) + ' m away).');
         }

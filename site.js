@@ -1,4 +1,4 @@
-// The website (ChatPro Liquid-Glass UI + Theme Packs + Advertisement Manager + Full Line Route Tracker)
+// The website (Single Clean Road Line + Driver SOS/Delay + Admin Live Fleet Map + ChatPro Liquid Glass UI)
 export const HTML = `<!DOCTYPE html>
 <html lang="en" data-theme="liquid"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -80,7 +80,6 @@ export const HTML = `<!DOCTYPE html>
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;min-height:100vh;background:var(--bg-grad);background-attachment:fixed;color:var(--tx);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
 
-/* ChatPro Glass Header */
 header{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:var(--glass-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--spec);gap:10px;flex-wrap:wrap;box-shadow:0 8px 32px rgba(0,0,0,0.25)}
 .brand{display:flex;gap:12px;align-items:center;font-weight:800;font-size:18px;letter-spacing:-0.3px}
 .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--gold));color:#090d16;display:flex;align-items:center;justify-content:center;box-shadow:var(--acc-glow)}
@@ -90,21 +89,19 @@ header{position:sticky;top:0;z-index:50;display:flex;justify-content:space-betwe
 .main{display:grid;grid-template-columns:1fr 400px;gap:18px}
 @media(max-width:880px){.main{grid-template-columns:1fr}}
 
-/* Liquid Glass Cards */
 .card{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--spec);border-top-color:rgba(255,255,255,0.22);border-radius:20px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,0.22)}
 .hero{background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(250,204,21,0.08)),var(--glass);border-color:var(--acc)}
 
-/* Buttons */
 button,.btn{min-height:40px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:var(--acc);color:var(--acc-tx);font:700 13.5px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-shadow:var(--acc-glow);transition:all .16s ease}
 button:hover,.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
 button.ghost,.btn.ghost{background:var(--soft);color:var(--tx);border-color:var(--line);box-shadow:none}
 button.ghost:hover,.btn.ghost:hover{background:rgba(255,255,255,0.14)}
 button.ok{background:var(--ok);color:#fff;box-shadow:0 0 18px rgba(16,185,129,0.4)}
-button.red{background:#DC2626;color:#fff;box-shadow:0 0 16px rgba(220,38,38,0.35)}
+button.warn{background:var(--warn);color:#fff;box-shadow:0 0 16px rgba(249,115,22,0.4)}
+button.red{background:#DC2626;color:#fff;box-shadow:0 0 16px rgba(220,38,38,0.4)}
 button.blue{background:#2563EB;color:#fff;box-shadow:0 0 18px rgba(37,99,235,0.45)}
 button.sm{min-height:30px;padding:0 9px;font-size:12px;border-radius:8px}
 
-/* Navigation Pills & Theme Switcher */
 .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .tabs button{background:var(--glass);color:var(--tx);border:1px solid var(--line);border-radius:999px;box-shadow:none;padding:0 16px}
 .tabs button.on,.seg button.on{background:var(--acc);color:var(--acc-tx);border-color:transparent;box-shadow:var(--acc-glow)}
@@ -123,14 +120,12 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(56,18
 .chip{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
 .kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
 
-/* Advertisement / Sponsor Banner */
 .ad-wrap{margin-bottom:14px;display:grid;gap:10px}
 .ad-card{position:relative;display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(250,204,21,0.14),rgba(56,189,248,0.10)),var(--glass);backdrop-filter:blur(16px);border:1px solid rgba(250,204,21,0.35);text-decoration:none;color:var(--tx);transition:transform .15s}
 .ad-card:hover{transform:translateY(-2px)}
 .ad-img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;border:1px solid var(--spec)}
 .ad-tag{font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:var(--gold);color:#090d16;text-transform:uppercase}
 
-/* Vertical Line Route Tracker */
 .line-route{position:relative;padding-left:28px;margin:8px 0}
 .line-route::before{content:'';position:absolute;left:13px;top:14px;bottom:14px;width:4px;background:var(--acc);border-radius:4px;opacity:.45}
 .lr-step{position:relative;padding:8px 0 12px 10px;border-bottom:1px dashed var(--line);display:flex;gap:10px;align-items:flex-start}
@@ -143,7 +138,6 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(56,18
 .lr-school .lr-dot{background:#0F172A;color:#FACC15;border-color:#FACC15}
 .lr-bus-tag{display:inline-flex;align-items:center;gap:4px;background:#FACC15;color:#090d16;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-top:4px}
 
-/* Map Shell */
 .map-shell{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--spec);box-shadow:0 14px 40px rgba(0,0,0,0.35);background:var(--glass)}
 #gmapbox{position:relative;z-index:0}
 #gmapbox,#gmap{height:540px;width:100%}
@@ -185,7 +179,6 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const BUS='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16M8 21v-4M16 21v-4"/></svg>';
 const SCHOOL_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>';
 
-// ---------- Theme Persistence (ChatPro Style Packs)
 const THEMES=[['liquid','Liquid Glass'],['cyber','Neon Cyber'],['emerald','Emerald Night'],['light','Daylight Glass']];
 let curTheme=localStorage.getItem('busTheme')||'liquid';
 document.documentElement.setAttribute('data-theme',curTheme);
@@ -218,14 +211,13 @@ function watchAll(){unsubs.forEach(u=>u());unsubs=[];S={routes:[],stops:[],users
 window.fbReady=()=>render();
 window.fbAuth=async uid=>{if(ui.logging)return;if(!uid){if(me){me=null;render()}return}if(me)return;const u=await FB.user(uid);if(!u){await FB.signOut();return}me=u;ui.role=u.role;watchAll();render()};
 
-// ---------- Advertisement Banner Renderer
 function adsBannerV(list){
  const act=(list||[]).filter(a=>a.active!==0);
  if(!act.length)return '';
  return \`<div class="ad-wrap">\${act.map(a=>\`<\${a.link?'a href="'+esc(a.link)+'" target="_blank" rel="noopener"':'div'} class="ad-card">\${a.img?\`<img class="ad-img" src="\${esc(a.img)}" alt="">\`:''}<div class="grow"><div class="row" style="gap:6px;margin-bottom:2px"><span class="ad-tag">Sponsored</span><b>\${esc(a.title)}</b></div><div class="mut">\${esc(a.body)}</div></div>\${a.link?'<span class="chip">Open →</span>':''}</\${a.link?'a':'div'}>\`).join('')}</div>\`;
 }
 
-// ---------- Map: OpenStreetMap + Leaflet
+// ---------- Map: OpenStreetMap + Leaflet (SINGLE CLEAN ROAD LINE)
 let gm=null,gdiv=null,glayer=null,gpend=null,lastKey='',liveAdminPos=null;
 function hav(a,b){const R=6371,r=Math.PI/180,dl=(b.y-a.y)*r,dn=(b.x-a.x)*r,q=Math.sin(dl/2)**2+Math.cos(a.y*r)*Math.cos(b.y*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
 const fmtTime=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}):new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
@@ -240,8 +232,12 @@ function etaMinsForStop(st,idx,bus,legToNext){
  return Math.max(1,Math.round(sec/60));
 }
 
-function mapV(st,bus,routeObj,favStopId){
- gpend={st,bus,routeObj,favStopId};
+function mapV(st,bus,routeObj,favStopId,fleetMode){
+ gpend={st,bus,routeObj,favStopId,fleetMode:!!fleetMode};
+ if(fleetMode){
+  const activeCount=Object.keys(S.bus).length;
+  return \`<div class="map-shell"><div class="route-strip"><span>All Buses Live Fleet Map</span><span>\${activeCount} active</span></div><div id="gmap"></div></div>\`;
+ }
  const rName=routeObj?routeObj.name:'Route';
  const dirTxt=ui.morning?'Morning Pickup Line':'Afternoon Drop Line';
  const updTxt=bus?'Updated '+fmtTime(bus.ts):'Waiting for bus GPS...';
@@ -296,27 +292,50 @@ function projectOntoRoad(lng,lat,rPath){
 }
 
 function drawMap(){
- const{st,bus,routeObj,favStopId}=gpend;glayer.clearLayers();
+ const{st,bus,routeObj,favStopId,fleetMode}=gpend;glayer.clearLayers();
+ // Master Fleet Map Mode (shows all buses on one map)
+ if(fleetMode){
+  const pts=[];
+  S.routes.forEach(r=>{
+   const b=S.bus[r.id];
+   if(b){
+    pts.push([b.y,b.x]);
+    L.marker([b.y,b.x],{icon:L.divIcon({className:'',html:\`<div class="busp">\${BUS}</div>\`,iconSize:[40,40],iconAnchor:[20,20]}),zIndexOffset:1000})
+     .bindTooltip('<b>'+esc(r.name)+'</b><br>Updated '+fmtTime(b.ts)).addTo(glayer);
+   }
+  });
+  if(pts.length&&lastKey!=='fleet:'+pts.length){lastKey='fleet:'+pts.length;gm.fitBounds(pts,{padding:[50,50],maxZoom:15})}
+  return;
+ }
+
  const rPath=(routeObj&&routeObj.path)||[];
  const act=st.filter(s=>!isAbs(s)),nx=act.find(s=>!s.done);
  const nxPt=nx?stopPt(nx):null,leg=legFor(bus,nxPt);
+
+ // SINGLE CLEAN ROAD LINE (no overlapping double/multi roads!)
  const pathPts=ui.morning?rPath:rPath.slice().reverse();
+ let drewMainLine=false;
  if(pathPts.length>1){
   const road=getRoad(pathPts,4);
-  if(road)L.polyline(road.line,{color:'#2563EB',weight:6,opacity:.92}).addTo(glayer);
-  else L.polyline(pathPts.map(p=>[p.y,p.x]),{color:'#2563EB',weight:5,opacity:.8,dashArray:'8 6'}).addTo(glayer);
+  if(road){L.polyline(road.line,{color:'#2563EB',weight:6,opacity:.95}).addTo(glayer);drewMainLine=true}
+  else{L.polyline(pathPts.map(p=>[p.y,p.x]),{color:'#2563EB',weight:5,opacity:.85}).addTo(glayer);drewMainLine=true}
  }else if(act.length>1){
   const pts=act.map(s=>stopPt(s));
   if(routeObj&&routeObj.schoolLat!=null&&routeObj.schoolLng!=null){if(ui.morning)pts.push({x:routeObj.schoolLng,y:routeObj.schoolLat});else pts.unshift({x:routeObj.schoolLng,y:routeObj.schoolLat})}
   const full=getRoad(pts,4);
-  if(full)L.polyline(full.line,{color:'#2563EB',weight:6,opacity:.9}).addTo(glayer);
-  else L.polyline(pts.map(p=>[p.y,p.x]),{color:'#2563EB',weight:4,opacity:.55,dashArray:'6 8'}).addTo(glayer);
+  if(full){L.polyline(full.line,{color:'#2563EB',weight:6,opacity:.95}).addTo(glayer);drewMainLine=true}
+  else{L.polyline(pts.map(p=>[p.y,p.x]),{color:'#2563EB',weight:5,opacity:.75}).addTo(glayer);drewMainLine=true}
  }
+ // Only draw bus-to-next-stop line if there is NO main route line yet (e.g., single stop route)
+ if(!drewMainLine&&leg){
+  L.polyline(leg.line,{color:'#2563EB',weight:6,opacity:.95}).addTo(glayer);
+ }
+
  if(me&&me.role==='admin'&&(ui.drawMode||ui.walkRec)){
   rPath.forEach((p,idx)=>L.marker([p.y,p.x],{icon:L.divIcon({className:'',html:\`<div class="wpin">R\${idx+1}</div>\`,iconSize:[22,22],iconAnchor:[11,11]})}).bindTooltip('Road point #'+(idx+1)).addTo(glayer));
  }
  if(me&&me.role==='admin'&&liveAdminPos)L.circleMarker([liveAdminPos.y,liveAdminPos.x],{radius:8,color:'#1D4ED8',fillColor:'#3B82F6',fillOpacity:.9}).bindTooltip('Your live road position').addTo(glayer);
- if(leg){L.polyline(leg.line,{color:'#fff',weight:11,opacity:.9}).addTo(glayer);L.polyline(leg.line,{color:'#38BDF8',weight:7}).addTo(glayer)}
+
  if(routeObj&&routeObj.schoolLat!=null&&routeObj.schoolLng!=null){
   L.marker([routeObj.schoolLat,routeObj.schoolLng],{icon:L.divIcon({className:'',html:\`<div class="pin-school">\${SCHOOL_SVG}</div>\`,iconSize:[34,34],iconAnchor:[17,17]})}).bindTooltip(esc(routeObj.schoolName||'School')).addTo(glayer);
  }
@@ -341,7 +360,7 @@ function drawMap(){
  if(key!==lastKey&&fitPts.length){lastKey=key;gm.fitBounds(fitPts,{padding:[44,44],maxZoom:16})}
 }
 
-// Driver GPS & Admin Walk Recorder
+// Driver GPS, Broadcast Alerts & Admin Walk Recorder
 let wl=null;
 async function keepAwake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){await wl.release();wl=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ui.gps!=null)keepAwake(true)});
@@ -351,6 +370,11 @@ function gps(){if(!navigator.geolocation)return alert('No GPS on this device');
  ui.gps=navigator.geolocation.watchPosition(p=>FB.set('bus',rid,{lat:p.coords.latitude,lng:p.coords.longitude,ts:FB.now()}),
   e=>{ui.gps=null;keepAwake(false);alert(e.code===1?'Please allow location in browser settings.':'Could not get GPS.');render()},{enableHighAccuracy:true,maximumAge:5000});
  keepAwake(true);render()}
+
+async function sendAlert(msg){
+ if(!confirm('Send alert to Admin & all Parents on this route?\\n\\n"'+msg+'"'))return;
+ try{await FB.sendAlert(ui.route,msg);toast('Alert broadcast sent!')}catch(e){ui.err=em(e);render()}
+}
 
 function toggleWalkRecord(){
  if(ui.walkRec){if(ui.walkWatch!=null)navigator.geolocation.clearWatch(ui.walkWatch);ui.walkWatch=null;ui.walkRec=false;keepAwake(false);toast('Road recording stopped.');return render()}
@@ -426,6 +450,11 @@ function adsAdminV(){
  return \`<div class="card"><div class="row"><h2 class="grow">Advertisements & Sponsors</h2><button onclick="openAdForm(null)">+ New Ad</button></div><p class="mut">Active ads appear as sleek glass cards on the Login, Parent, and Driver screens.</p><div class="err">\${esc(ui.err)}</div><div style="color:var(--ok);font-weight:700">\${esc(ui.ok||'')}</div>\${S.ads.map(a=>\`<div class="item">\${a.img?\`<img class="ad-img" src="\${esc(a.img)}" alt="">\`:''}<div class="grow"><div class="row" style="gap:6px"><b>\${esc(a.title)}</b><span class="chip" style="color:\${a.active?'var(--ok)':'var(--mut)'}">\${a.active?'Active':'Paused'}</span></div><div class="mut">\${esc(a.body)}</div>\${a.link?\`<div class="mut">\${esc(a.link)}</div>\`:''}</div><button class="ghost sm" onclick="toggleAd('\${a.id}',\${a.active?1:0})">\${a.active?'Pause':'Activate'}</button><button class="ghost sm" onclick="openAdForm(S.ads.find(x=>x.id==='\${a.id}'))">Edit</button><button class="red sm" onclick="delAd('\${a.id}')">Delete</button></div>\`).join('')||'<p class="mut">No advertisements yet. Click "+ New Ad" to add one.</p>'}</div>\`;
 }
 
+function fleetAdminV(){
+ const now=Date.now();
+ return \`<div class="main"><div>\${mapV([],null,null,null,true)}</div><div class="card"><h3>Active Buses</h3>\${S.routes.map(r=>{const b=S.bus[r.id],live=b&&(now-b.ts<180000);return \`<div class="item"><div class="grow"><b>\${esc(r.name)}</b><div class="mut">\${b?'Last GPS: '+fmtTime(b.ts):'No GPS signal yet'}</div></div><span class="chip" style="color:\${live?'var(--ok)':'var(--mut)'}">\${live?'● Online':'Offline'}</span></div>\`}).join('')||'<p class="mut">No routes created yet.</p>'}</div></div>\`;
+}
+
 function openRouteForm(r){
  openForm(r?'Edit Route & School':'New Route & School',[
   ['Route name',r?r.name:'','text',null,'e.g. Bus 5 - Morning','rname'],
@@ -492,7 +521,7 @@ function getRoad(pts,prec){if(pts.length<2)return null;prec=prec||4;
  const k=pts.map(p=>(+p.x).toFixed(prec)+','+(+p.y).toFixed(prec)).join(';');
  if(RC[k])return RC[k];
  if(!RQ[k]&&Date.now()-lastRoad>1200){RQ[k]=1;lastRoad=Date.now();if(Object.keys(RC).length>60)for(const x in RC)delete RC[x];
-  fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.x+','+p.y).join(';')+'?overview=full&geometries=geojson&steps=true').then(r=>r.json()).then(j=>{const r=j.routes&&j.routes[0];
+  fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.x+','+p.y).join(';')+'?overview=full&geometries=geojson&steps=true&continue_straight=true').then(r=>r.json()).then(j=>{const r=j.routes&&j.routes[0];
    if(r){RC[k]={line:r.geometry.coordinates.map(c=>[c[1],c[0]]),dist:r.distance,dur:r.duration,steps:r.legs.flatMap(l=>l.steps)};if(!ui.form)render()}else RQ[k]=0}).catch(()=>{RQ[k]=0})}
  return null}
 const legFor=(bus,nx)=>bus&&nx?getRoad([bus,nx],3):null;
@@ -544,13 +573,14 @@ function routeSel(){return \`<label>Route<select onchange="ui.route=this.value;u
 
 function adminV(){
  if(!ui.route||!S.routes.some(r=>r.id===ui.route))ui.route=S.routes[0]?S.routes[0].id:null;
- const tabs=\`<div class="tabs">\${[['stops','Stops & Line'],['routes','Routes'],['accounts','Accounts'],['ads','Ads / Sponsors']].map(t=>\`<button class="\${ui.tab===t[0]?'on':''}" onclick="ui.tab='\${t[0]}';render()">\${t[1]}</button>\`).join('')}</div>\`;
+ const tabs=\`<div class="tabs">\${[['stops','Stops & Line'],['fleet','Live Fleet Map'],['routes','Routes'],['accounts','Accounts'],['ads','Ads / Sponsors']].map(t=>\`<button class="\${ui.tab===t[0]?'on':''}" onclick="ui.tab='\${t[0]}';render()">\${t[1]}</button>\`).join('')}</div>\`;
+ if(ui.tab==='fleet')return tabs+fleetAdminV();
  if(ui.tab==='routes')return tabs+routesV();
  if(ui.tab==='accounts')return tabs+accountsV();
  if(ui.tab==='ads')return tabs+adsAdminV();
  if(!ui.route)return tabs+'<div class="card">Create a route first (Routes tab).</div>';
  const r=S.routes.find(x=>x.id===ui.route),st=ordered(ui.route);
- const roadBar=\`<div class="sec-box"><div class="sec-title">Road Marking & Line Route (\${r?r.path.length:0} points)</div><div class="row">
+ const roadBar=\`<div class="sec-box"><div class="sec-title">Single Road Line Control (\${r?r.path.length:0} points)</div><div class="row">
   <button class="\${ui.walkRec?'red':'ok'} sm" onclick="toggleWalkRecord()">\${ui.walkRec?'Stop Recording':'Go on Road (Auto-Mark)'}</button>
   <button class="\${ui.drawMode?'blue':'ghost'} sm" onclick="ui.drawMode=!ui.drawMode;ui.walkRec=false;ui.moving=null;render()">\${ui.drawMode?'Done Drawing':'Draw Road'}</button>
   \${r&&r.path.length?\`<button class="ghost sm" onclick="undoRoadPt()">Undo</button><button class="ghost sm" onclick="clearRoadPath()">Clear</button>\`:''}
@@ -559,7 +589,7 @@ function adminV(){
  </div></div>\`;
  return tabs+\`<div class="main"><div>
   <div class="row" style="margin-bottom:10px"><input id="q" class="grow" placeholder="Search address or landmark on map"><button onclick="findPlace()">Search</button><button class="ghost" onclick="addParent('\${ui.route}')">+ Coordinates</button></div>
-  \${roadBar}\${mapV(st,S.bus[ui.route],r,null)}
+  \${roadBar}\${mapV(st,S.bus[ui.route],r,null,false)}
  </div><div class="card">\${routeSel()}<div class="err">\${esc(ui.err)}</div>\${st.map((s,i)=>{const sel=ui.selectedStop===s.id;return \`<div class="item" style="\${sel?'background:var(--soft);border-radius:12px;padding:10px':''}" onclick="ui.selectedStop='\${s.id}';render()"><div class="num" style="background:\${sel?'#16A34A':'#1E293B'};color:\${sel?'#fff':'#FACC15'}">\${i+1}</div><div class="grow"><b>\${esc(s.childName)}</b><div class="mut">P: \${esc(s.addr)}</div>\${s.hasCustomDrop?\`<div class="mut">D: \${esc(s.dropAddr)}</div>\`:''}</div><div class="row" style="gap:4px"><button class="ghost sm" onclick="event.stopPropagation();reorderStop('\${s.id}',-1)">↑</button><button class="ghost sm" onclick="event.stopPropagation();reorderStop('\${s.id}',1)">↓</button><button class="ghost sm" onclick="event.stopPropagation();locate('\${s.id}')">Locate</button><button class="ghost sm" onclick="event.stopPropagation();openStop('\${s.id}')">Edit</button><button class="red sm" onclick="event.stopPropagation();delStop('\${s.id}')">×</button></div></div>\`}).join('')||'<p class="mut">No stops yet.</p>'}</div></div>\`;
 }
 
@@ -567,9 +597,10 @@ function driverV(){
  if(!ui.route)return adsBannerV(S.ads)+'<div class="card hero"><h2>No route assigned yet</h2><p class="mut">Ask the admin to assign your route.</p></div>';
  const st=ordered(ui.route),act=st.filter(s=>!isAbs(s)),nx=act.find(s=>!s.done),r=S.routes.find(x=>x.id===ui.route),bus=S.bus[ui.route];
  const nxPt=nx?stopPt(nx):null,leg=legFor(bus,nxPt);
- const ctl=\`<div class="row" style="margin-bottom:12px"><span class="chip">\${esc(r?r.name:'')}</span><button class="ghost sm" onclick="toggleTrip()">\${ui.morning?'Morning Pickup':'Afternoon Drop'} (switch)</button><button class="ghost sm" onclick="newTrip()">New trip</button><button class="\${ui.gps!=null?'ok':''} sm" onclick="gps()">\${ui.gps!=null?'GPS ON':'Start GPS'}</button><button class="ghost sm" onclick="sim()">\${ui.sim?'Stop Sim':'Simulate'}</button></div>\`;
+ const ctl=\`<div class="row" style="margin-bottom:10px"><span class="chip">\${esc(r?r.name:'')}</span><button class="ghost sm" onclick="toggleTrip()">\${ui.morning?'Morning Pickup':'Afternoon Drop'} (switch)</button><button class="ghost sm" onclick="newTrip()">New trip</button><button class="\${ui.gps!=null?'ok':''} sm" onclick="gps()">\${ui.gps!=null?'GPS ON':'Start GPS'}</button><button class="ghost sm" onclick="sim()">\${ui.sim?'Stop Sim':'Simulate'}</button></div>\`;
+ const sosBar=\`<div class="sec-box" style="margin-bottom:12px"><div class="sec-title">1-Tap Driver Broadcasts (Alerts Admin & Parents)</div><div class="row"><button class="warn sm" onclick="sendAlert('Traffic delay: bus is running ~10 minutes late.')">Traffic Delay (10m)</button><button class="warn sm" onclick="sendAlert('Bus breakdown / flat tire. Backup transport being arranged.')">Breakdown</button><button class="red sm" onclick="sendAlert('EMERGENCY SOS! Please contact the driver immediately.')">🚨 SOS Emergency</button></div></div>\`;
  const nc=nx?\`<div class="card hero" style="margin-bottom:14px"><div class="kicker">NEXT IN LINE (\${ui.morning?'PICKUP':'DROP'})</div><h2>\${esc(nx.childName)}</h2><div>Parent: \${esc(nx.parentName)} · \${esc(nx.phone)}</div><div class="mut">\${esc(nxPt.addr)}</div>\${leg?\`<div class="eta"><b>\${Math.max(1,Math.round(leg.dur/60))} min</b> · \${(leg.dist/1000).toFixed(1)} km</div><ol class="steps">\${leg.steps.slice(0,3).map(x=>\`<li>\${esc(instr(x))}</li>\`).join('')}</ol>\`:''}<div class="row" style="margin-top:10px"><a class="btn ghost" href="tel:\${esc(nx.phone.replace(/\\s/g,''))}">Call parent</a><button class="ok" onclick="mark('\${nx.id}')">\${ui.morning?'Mark Picked Up':'Mark Dropped'}</button></div></div>\`:'<div class="card hero" style="margin-bottom:14px"><h2>All stops completed!</h2></div>';
- return adsBannerV(S.ads)+ctl+\`<div class="main"><div>\${mapV(st,bus,r,null)}</div><div>\${nc}<div class="card"><h3>\${ui.morning?'Morning Pickup Line':'Afternoon Drop Line'}</h3>\${st.length?lineRouteV(st,bus,r,null,true):'<p class="mut">No stops yet.</p>'}</div></div></div>\`;
+ return adsBannerV(S.ads)+ctl+sosBar+\`<div class="main"><div>\${mapV(st,bus,r,null,false)}</div><div>\${nc}<div class="card"><h3>\${ui.morning?'Morning Pickup Line':'Afternoon Drop Line'}</h3>\${st.length?lineRouteV(st,bus,r,null,true):'<p class="mut">No stops yet.</p>'}</div></div></div>\`;
 }
 
 function mark(id){FB.update('stops',id,{done:true})}
@@ -589,7 +620,7 @@ function parentV(){
  const legToNext=!ab&&!s.done?legFor(bus,nx?stopPt(nx):null):null,mins=etaMinsForStop(routeStops,stopIdx>=0?stopIdx:0,bus,legToNext),dr=S.contacts[0];
  const msg=ab?'Marked absent today':s.done?(ui.morning?'Picked up by bus':'Dropped by bus'):!bus?'Bus not started yet':mins!=null?\`Arrives in ~\${mins} min (\${hav(bus,targetPt).toFixed(1)} km)\`:\`Bus is \${hav(bus,targetPt).toFixed(1)} km away\`;
  const ups=S.absent.filter(a=>a.stopId===s.id).sort((a,b)=>a.date<b.date?-1:1),tm=new Date(Date.now()+864e5).toLocaleDateString('en-CA');
- return adsBannerV(S.ads)+\`<div class="main"><div>\${mapV(routeStops,bus,r,s.id)}</div><div>
+ return adsBannerV(S.ads)+\`<div class="main"><div>\${mapV(routeStops,bus,r,s.id,false)}</div><div>
   <div class="card hero" style="margin-bottom:14px">
    <div class="kicker">YOUR CHILD’S STOP (#\${stopIdx+1} IN LINE)</div>
    <h2>\${esc(s.childName)}</h2>
@@ -632,6 +663,7 @@ render();
   async del(c,i){await api('DELETE',c+'/'+i);sync()},
   async createUser(d){const r=await api('POST','users',d);sync();return r.id},
   setPassword:(uid,pw)=>api('POST','users/'+uid+'/password',{password:pw}),
+  sendAlert:(routeId,msg)=>api('POST','alert',{routeId,msg}).then(()=>sync()),
   now:()=>null,readNotes:()=>api('POST','notes/read',{}).then(()=>sync()),absent:(stopId,dates)=>api('POST','absences',{stopId,dates}).then(()=>sync()),unabsent:(id,d)=>api('DELETE','absences/'+id+'/'+d).then(()=>sync()),patchUser:(id,d)=>api('PATCH','users/'+id,d).then(()=>sync()),
   async setup(k,u,p){const r=await api('POST','setup',{key:k,username:u,password:p});tok=r.token;localStorage.setItem(T,tok);return r.uid}};
  api('GET','status').then(s=>{window.NEEDS_SETUP=!!s.needsSetup;window.PUB_ADS=s.ads||[];if(window.fbReady)window.fbReady()}).catch(()=>{window.NO_API=true;if(window.fbReady)window.fbReady()});
